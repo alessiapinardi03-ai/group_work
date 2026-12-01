@@ -1,37 +1,143 @@
 library(TCGAbiolinks)
+library(edgeR)
 library(SummarizedExperiment)
 library(ggplot2)
 
 data_KIRC_matched <- readRDS("data/data_KIRC_matched.rds")
 
-# 1. Take the ID for the two groups
-normal_samples <- data_KIRC_matched$barcode[data_KIRC_matched$sample_type == "Solid Tissue Normal"]
-tumor_samples <- data_KIRC_matched$barcode[data_KIRC_matched$sample_type == "Primary Tumor"]
+assayNames(data_KIRC_matched)
+dim(assay(data_KIRC_matched, "unstranded"))
+table(data_KIRC_matched$sample_type)
 
-# 2. DEA
-# Normalization 
-all_genes <- TCGAanalyze_DEA(
-  mat1 = assay(data_KIRC_matched)[, normal_samples],
-  mat2 = assay(data_KIRC_matched)[, tumor_samples],
-  Cond1type = "Normal",
-  Cond2type = "Tumor",
-  pipeline = "edgeR",
-  fdr.cut = 1,               
-  logFC.cut = 0           
+# 1. VERIFY PAIRED DESIGN
+# Patient identifiers
+patient_id <- substr(
+  data_KIRC_matched$barcode,
+  1, 12
 )
 
-# thresholds
-fdr_thresh <- 1e-100      
-fc_thresh  <- log2(4) 
+# Patient-condition combinations
+pair_table <- table(
+  patient_id,
+  data_KIRC_matched$sample_type
+)
+
+# Verify that each patient has one sample per condition
+n_paired <- sum(
+  pair_table[, "Primary Tumor"] == 1 &
+    pair_table[, "Solid Tissue Normal"] == 1
+)
+
+message("Number of paired patients: ", n_paired)
+stopifnot(n_paired == 72)
+
+# 2. PREPARE EXPRESSION MATRIX
+
+# Extract raw counts
+counts <- assay(data_KIRC_matched, "unstranded")
+
+# Prepare metadata
+meta <- as.data.frame(colData(data_KIRC_matched))
+
+# Match metadata to expression matrix columns
+meta <- meta[
+  match(colnames(counts), meta$barcode),
+  ,
+  drop = FALSE
+]
+
+# Check sample correspondence
+stopifnot(
+  !anyNA(meta$barcode),
+  identical(as.character(meta$barcode),
+            colnames(counts))
+)
+
+# 3. DEFINE PATIENT AND CONDITION
+
+# Patient identifier
+meta$patient <- factor(
+  substr(meta$barcode, 1, 12)
+)
+
+# Define experimental condition
+meta$condition <- factor(
+  ifelse(
+    meta$sample_type == "Primary Tumor",
+    "Tumor",
+    "Normal"
+  ),
+  levels = c("Normal", "Tumor")
+)
+
+# Check pairing
+pair_check <- table(meta$patient, meta$condition)
+stopifnot(all(pair_check == 1))
+
+
+# 4. DIFFERENTIAL EXPRESSION ANALYSIS
+# Paired design using edgeR
+# Create design matrix
+design <- model.matrix(
+  ~ patient + condition,
+  data = meta
+)
+
+# Create edgeR object
+y <- DGEList(counts = counts)
+
+# Filter low-expression genes
+keep <- filterByExpr(
+  y,
+  design = design
+)
+
+y <- y[keep, , keep.lib.sizes = FALSE]
+
+message("Genes retained after filtering: ", nrow(y))
+
+# Normalize counts using TMM
+y <- calcNormFactors(y)
+
+# Estimate dispersion
+y <- estimateDisp(
+  y,
+  design,
+  robust = TRUE
+)
+
+# Fit quasi-likelihood model
+fit <- glmQLFit(
+  y,
+  design,
+  robust = TRUE
+)
+
+# Test Tumor versus Normal
+qlf <- glmQLFTest(
+  fit,
+  coef = "conditionTumor"
+)
+
+# Extract all results
+all_genes <- topTags(
+  qlf,
+  n = Inf
+)$table
+
+
+# define thresholds
+fdr_thresh <- 1e-25
+fc_thresh  <- log2(2)
 
 #DEGs
-DEGs_results <- all_genes[all_genes$FDR <= fdr_thresh & abs(all_genes$logFC) >= fc_thresh, ]
+DEGs_results <- all_genes[!is.na(all_genes$FDR) & all_genes$FDR <= fdr_thresh & abs(all_genes$logFC) >= fc_thresh, ]
 
-# 3. Verify the number of genes
+# Verify the number of genes
 n_genes <- nrow(DEGs_results)
 message("Number of DEGs: ", n_genes)
 
-# 4. Save the results (rds and csv)
+# Save the results (rds and csv)
 saveRDS(all_genes, file = "data/all_genes_KIRC.rds")
 saveRDS(DEGs_results, file = "data/DEGs_KIRC_results.rds")
 write.csv(DEGs_results, file = "data/DEGs_KIRC_results.csv", row.names = TRUE)
@@ -46,6 +152,9 @@ volcano_data$status[volcano_data$FDR <= fdr_thresh & volcano_data$logFC <= -fc_t
 
 # to avoid infinite values
 volcano_data$neg_log10_FDR <- -log10(pmax(volcano_data$FDR, 1e-300))
+
+# to count how many genes are up/down regulated or not significant
+table(volcano_data$status)
 
 p_volcano <- ggplot(volcano_data, aes(x = logFC, y = neg_log10_FDR, color = status)) +
   geom_point(alpha = 0.6, size = 1.5) +

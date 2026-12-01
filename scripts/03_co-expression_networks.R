@@ -124,6 +124,8 @@ print(tumor_hubs_symbols)
 
 # 12. Save nets and HUB
 saveRDS(list(
+  cor_normal = cor_normal,
+  cor_tumor = cor_tumor,
   net_normal = net_normal,
   net_tumor = net_tumor,
   hubs_normal = hubs_normal,
