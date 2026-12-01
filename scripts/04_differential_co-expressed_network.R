@@ -33,7 +33,7 @@ n_tumor  <- length(tumor_samples)
 Z_mat <- (z_tumor - z_normal) / sqrt(1 / (n_tumor - 3) + 1 / (n_normal - 3))
 diag(Z_mat) <- 0
 
-# 3. Binary Adiacence matrix with threshold |Z| >= 3 (a_ij = 0 if |Z| < 3)
+# 3. Binary Adiacence matrix with threshold |Z| >= 6 (a_ij = 0 if |Z| < 6)
 z_thresh <- 6
 adj_diff <- ifelse(abs(Z_mat) >= z_thresh, 1, 0)
 diag(adj_diff) <- 0
@@ -77,6 +77,25 @@ p_deg_diff <- ggplot(df_deg_diff, aes(x = Degree)) +
 
 print(p_deg_diff)
 ggsave("plots/degree_distribution_task4.png", plot = p_deg_diff, width = 7, height = 4.5, dpi = 300)
+
+check_scale_free <- function(deg_vector, name) {
+  deg_pos <- deg_vector[deg_vector > 0]
+  deg_tab <- table(deg_pos)
+  k  <- as.numeric(names(deg_tab))
+  pk <- as.numeric(deg_tab) / sum(deg_tab)
+  
+  lm_fit <- lm(log10(pk) ~ log10(k))
+  r2    <- summary(lm_fit)$r.squared
+  gamma <- -coef(lm_fit)[2]
+  
+  message("--- Scale-Free check: ", name, " ---")
+  message("R^2 (fit log-log): ", round(r2, 4))
+  message("Gamma exponent: ", round(gamma, 3))
+  
+  return(list(r2 = r2, gamma = gamma))
+}
+
+sf_diff <- check_scale_free(deg_diff, "Differential")
 
 # 7. Hub of differential net (Top 5% = 20 genes) + comparison with task 3
 top_n <- ceiling(0.05 * vcount(net_diff))
@@ -207,5 +226,6 @@ saveRDS(list(
   hubs_diff = hubs_diff,
   hubs_diff_symbols = hubs_diff_symbols,
   hubs_pos = hubs_pos,
-  hubs_neg = hubs_neg
+  hubs_neg = hubs_neg,
+  sf_diff = sf_diff
 ), file = "data/task4_results.rds")

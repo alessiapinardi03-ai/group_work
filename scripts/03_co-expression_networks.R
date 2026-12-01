@@ -92,10 +92,12 @@ check_scale_free <- function(deg_vector, name) {
   message("--- Scale-Free check: ", name, " ---")
   message("R^2 (fit log-log): ", round(r2, 4))
   message("Gamma exponent: ", round(gamma, 3))
+  
+  return(list(r2 = r2, gamma = gamma))
 }
 
-check_scale_free(deg_normal, "Normal")
-check_scale_free(deg_tumor,  "Tumor")
+sf_normal <- check_scale_free(deg_normal, "Normal")
+sf_tumor  <- check_scale_free(deg_tumor,  "Tumor")
 
 # 10. Find the HUB (5% of the nodes with the highest degree)
 top_n <- ceiling(0.05 * vcount(net_normal)) # 5% di 393 = 20 genes
@@ -113,6 +115,10 @@ message("Common Hub: ", length(common_hubs))
 message("Tumor exclusive HUB: ", length(only_tumor_hubs))
 message("Normal exclusive HUB: ", length(only_normal_hubs))
 
+normal_hubs_symbols <- gene_info$gene_name[match(only_normal_hubs, rownames(gene_info))]
+common_hubs_symbols <- gene_info$gene_name[match(common_hubs, rownames(gene_info))]
+print(normal_hubs_symbols)
+
 # Print the names of Tumor exclusive HUB
 print("Tumor exclusive HUB:")
 print(only_tumor_hubs)
@@ -128,10 +134,14 @@ saveRDS(list(
   cor_tumor = cor_tumor,
   net_normal = net_normal,
   net_tumor = net_tumor,
+  sf_normal = sf_normal,
+  sf_tumor = sf_tumor,
   hubs_normal = hubs_normal,
   hubs_tumor = hubs_tumor,
   only_tumor_hubs = only_tumor_hubs,
   only_normal_hubs = only_normal_hubs,
-  tumor_hubs_symbols = tumor_hubs_symbols
+  common_hubs = common_hubs,
+  tumor_hubs_symbols = tumor_hubs_symbols,
+  normal_hubs_symbols = normal_hubs_symbols,
+  common_hubs_symbols = common_hubs_symbols
 ), file = "data/task3_results.rds")
-
