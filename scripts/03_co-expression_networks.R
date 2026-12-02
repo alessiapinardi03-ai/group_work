@@ -1,6 +1,5 @@
 # task 3
 # computation
-
 if (!requireNamespace("igraph", quietly = TRUE)) install.packages("igraph")
 library(SummarizedExperiment)
 library(igraph)
@@ -100,7 +99,7 @@ sf_normal <- check_scale_free(deg_normal, "Normal")
 sf_tumor  <- check_scale_free(deg_tumor,  "Tumor")
 
 # 10. Find the HUB (5% of the nodes with the highest degree)
-top_n <- ceiling(0.05 * vcount(net_normal)) # 5% di 393 = 20 genes
+top_n <- ceiling(0.05 * vcount(net_normal)) # 5% of 413 = 21 genes
 
 hubs_normal <- names(sort(deg_normal, decreasing = TRUE))[1:top_n]
 hubs_tumor  <- names(sort(deg_tumor,  decreasing = TRUE))[1:top_n]
@@ -115,17 +114,16 @@ message("Common Hub: ", length(common_hubs))
 message("Tumor exclusive HUB: ", length(only_tumor_hubs))
 message("Normal exclusive HUB: ", length(only_normal_hubs))
 
-normal_hubs_symbols <- gene_info$gene_name[match(only_normal_hubs, rownames(gene_info))]
-common_hubs_symbols <- gene_info$gene_name[match(common_hubs, rownames(gene_info))]
-print(normal_hubs_symbols)
-
 # Print the names of Tumor exclusive HUB
 print("Tumor exclusive HUB:")
 print(only_tumor_hubs)
 
 # traslate the ID Ensembl of Tumor HUB in Gene Symbols 
 gene_info <- as.data.frame(rowData(data_KIRC_matched))
+normal_hubs_symbols <- gene_info$gene_name[match(only_normal_hubs, rownames(gene_info))]
+common_hubs_symbols <- gene_info$gene_name[match(common_hubs, rownames(gene_info))]
 tumor_hubs_symbols <- gene_info$gene_name[match(only_tumor_hubs, rownames(gene_info))]
+print(normal_hubs_symbols)
 print(tumor_hubs_symbols)
 
 # 12. Save nets and HUB

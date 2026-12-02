@@ -8,7 +8,7 @@ library(igraph)
 data_KIRC_matched <- readRDS("data/data_KIRC_matched.rds")
 DEGs_results      <- readRDS("data/DEGs_KIRC_results.rds")
 
-# 1. Expression matrix Tumor just for 393 DEGs
+# 1. Expression matrix Tumor just for DEGs
 tumor_idx     <- which(data_KIRC_matched$sample_type == "Primary Tumor")
 tumor_samples <- data_KIRC_matched$barcode[tumor_idx]
 deg_genes     <- rownames(DEGs_results)
@@ -28,7 +28,7 @@ rownames(expr_tumor_pat) <- patient_ids[keep_unique]
 message("N° of tumor patients in the PSN: ", nrow(expr_tumor_pat))
 
 # 2. Patient Similarity Network 
-# Standardization per gene (mean 0, SD 1) + #####distanza euclidea quadratica#####
+# Standardization per gene (mean 0, SD 1) 
 expr_norm <- standardNormalization(expr_tumor_pat)
 dist_expr <- dist2(as.matrix(expr_norm), as.matrix(expr_norm))
 
@@ -141,7 +141,7 @@ mut_mat  <- mut_mat[common_patients, , drop = FALSE]
 
 message("Tot N° of mutated genes (non-silent) in the cohort: ", ncol(mut_mat))
 
-# 6. Build 2 ##matrici di affinità## on the same set of patients (common_patients)
+# 6. Build 2 affinity matrix on the same set of patients (common_patients)
 # Layer 1: Gene expression 
 expr_common    <- expr_tumor_pat[common_patients, , drop = FALSE]
 expr_norm_comm <- standardNormalization(expr_common)

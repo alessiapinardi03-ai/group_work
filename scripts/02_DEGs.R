@@ -32,7 +32,6 @@ message("Number of paired patients: ", n_paired)
 stopifnot(n_paired == 72)
 
 # 2. PREPARE EXPRESSION MATRIX
-
 # Extract raw counts
 counts <- assay(data_KIRC_matched, "unstranded")
 
@@ -54,7 +53,6 @@ stopifnot(
 )
 
 # 3. DEFINE PATIENT AND CONDITION
-
 # Patient identifier
 meta$patient <- factor(
   substr(meta$barcode, 1, 12)
@@ -73,7 +71,6 @@ meta$condition <- factor(
 # Check pairing
 pair_check <- table(meta$patient, meta$condition)
 stopifnot(all(pair_check == 1))
-
 
 # 4. DIFFERENTIAL EXPRESSION ANALYSIS
 # Paired design using edgeR

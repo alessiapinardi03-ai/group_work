@@ -1,6 +1,5 @@
 # task 4
 # computation
-
 library(SummarizedExperiment)
 library(igraph)
 
@@ -45,7 +44,7 @@ net_diff <- graph_from_adjacency_matrix(adj_diff, mode = "undirected", diag = FA
 n_pos_edges <- sum(Z_mat[upper.tri(Z_mat)] >= z_thresh)
 n_neg_edges <- sum(Z_mat[upper.tri(Z_mat)] <= -z_thresh)
 
-message("--- Differential Net (soglia |Z| >= ", z_thresh, ") ---")
+message("--- Differential Net (threshold |Z| >= ", z_thresh, ") ---")
 message("Tot N°links: ", ecount(net_diff))
 message("  -> POSITIVE links (Z >= ", z_thresh, ", increase in Tumor): ", n_pos_edges)
 message("  -> NEGATIVE links (Z <= -", z_thresh, ", decrease in Tumor): ", n_neg_edges)
@@ -97,7 +96,7 @@ check_scale_free <- function(deg_vector, name) {
 
 sf_diff <- check_scale_free(deg_diff, "Differential")
 
-# 7. Hub of differential net (Top 5% = 20 genes) + comparison with task 3
+# 7. Hub of differential net (Top 5%) + comparison with task 3
 top_n <- ceiling(0.05 * vcount(net_diff))
 hubs_diff <- names(sort(deg_diff, decreasing = TRUE))[1:top_n]
 hubs_diff_symbols <- get_symbols(hubs_diff)
@@ -144,15 +143,11 @@ top_hub_id  <- hubs_diff[1]
 top_hub_sym <- get_symbols(top_hub_id)
 message("\n Absolute Top Hub of differential net: ", top_hub_sym, " (Degree = ", deg_diff[top_hub_id], ")")
 
-
-##rivedere definizioni dalle slide ############################################
-
-
-# Estrai il vicinato diretto (ego network di ordine 1) del Top Hub
+## Extract direct neighborhood of the top differential hub 
 ego_nodes   <- ego(net_diff, order = 1, nodes = top_hub_id)[[1]]
 sub_top_hub <- induced_subgraph(net_diff, ego_nodes)
 
-# Color the links: Red = Z positive (gain), Blue = Z negativo (loss)
+# Color the links: Red = Z positive (gain), Blue = Z negative (loss)
 edge_ends <- ends(sub_top_hub, es = E(sub_top_hub))
 edge_z    <- mapply(function(u, v) Z_mat[u, v], edge_ends[, 1], edge_ends[, 2])
 E(sub_top_hub)$color <- ifelse(edge_z > 0, "#d7191c", "#2b83ba")
@@ -163,7 +158,6 @@ V(sub_top_hub)$color <- ifelse(V(sub_top_hub)$name == top_hub_id, "#ffae19", "#e
 V(sub_top_hub)$size  <- ifelse(V(sub_top_hub)$name == top_hub_id, 18, 9)
 
 # Save the figure
-####################### verificare grafico se leggibile #######################
 png("plots/top_hub_subnetwork_task4.png", width = 3000, height = 2800, res = 300)
 
 center_idx  <- which(V(sub_top_hub)$name == top_hub_id)
@@ -171,7 +165,6 @@ star_layout <- layout_as_star(sub_top_hub, center = center_idx)
 
 V(sub_top_hub)$size <- ifelse(V(sub_top_hub)$name == top_hub_id, 15, 4.5)
 
-# Disegna la rete senza etichette (rescale = FALSE mantiene le coordinate esatte [-1, 1])
 plot(
   sub_top_hub,
   layout = star_layout,
@@ -184,7 +177,7 @@ plot(
   main = paste0("Differential Co-expression Subnetwork of Top Hub: ", top_hub_sym)
 )
 
-# Aggiungi le etichette ruotate a raggiera verso l'esterno (zero sovrapposizioni)
+# add names without overlaps
 for (i in seq_len(vcount(sub_top_hub))) {
   if (i == center_idx) {
     text(0, 0, labels = V(sub_top_hub)$label[i], cex = 0.7, font = 2, col = "black")
@@ -216,6 +209,7 @@ legend(
 )
 
 dev.off()
+
 # 10. Save the results
 saveRDS(list(
   z_thresh = z_thresh,
